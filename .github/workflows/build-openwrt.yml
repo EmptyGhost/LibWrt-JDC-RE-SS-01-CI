@@ -151,6 +151,25 @@ jobs:
           mixkey: ${{ env.REPO_BRANCH }}-${{ env.DEVICE_TARGET }}-${{ env.DEVICE_SUBTARGET }}
           prefix: ${{ env.FILE_PATH }}
 
+      - name: Disable Rust CI LLVM artifact download
+        working-directory: ${{ env.FILE_PATH }}
+        run: |
+          rust_mk=feeds/packages/lang/rust/Makefile
+          if [ ! -f "$rust_mk" ]; then
+            echo "::error::Rust package Makefile not found: $rust_mk"
+            exit 1
+          fi
+
+          if grep -Fq -- '--set=llvm.download-ci-llvm=true' "$rust_mk"; then
+            sed -i 's/--set=llvm\.download-ci-llvm=true/--set=llvm.download-ci-llvm=false/g' "$rust_mk"
+          elif ! grep -Fq -- '--set=llvm.download-ci-llvm=false' "$rust_mk"; then
+            echo "::error::Rust LLVM download setting not found in $rust_mk"
+            exit 1
+          fi
+
+          grep -F -- '--set=llvm.download-ci-llvm=false' "$rust_mk"
+          make package/feeds/packages/rust/host/clean
+
       - name: Download package sources
         working-directory: ${{ env.FILE_PATH }}
         run: |
